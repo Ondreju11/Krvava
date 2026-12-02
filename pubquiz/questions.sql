@@ -25,7 +25,7 @@ values
   ('pubquiz-pilot', 5, 'Aktuality', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   -- Dvě čísla v jedné odpovědi, proto zatím otevřená otázka (vyhodnotit ručně).
   ('pubquiz-pilot', 6, 'Aktuality', 'open',
-   'Tipovačka: Jaké hodnocení má GTA VI na Metacritic od profesionálních recenzentů a jaké od hráčů? Napiš obě čísla.',
+   'Tipovačka: Jaké hodnocení má GTA VI na Metacritic od profesionálních recenzentů a jaké od hráčů? Napište obě čísla.',
    null, null, array['DOPLNIT'], null, null, null),
 
   -- 2. Psychologie: Emoce edition
@@ -80,11 +80,11 @@ values
   ('pubquiz-pilot', 35, 'Vánoce', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   -- Návrh z brainstormu volných témat.
   ('pubquiz-pilot', 36, 'Vánoce', 'estimate',
-   'Kolik procent kaprů z celoročního prodeje se sní v prosinci?', null, '%', null, 80, 10, null),
+   'Kolik procent celoročního prodeje kaprů připadá na prosinec?', null, '%', null, 80, 10, null),
 
   -- 7. Schody (garant Bára)
   ('pubquiz-pilot', 37, 'Schody', 'open',
-   'Jak se jinak přezdívá schodům v newyorském Bronxu, známým také jako Shakespeare Steps, které proslavil slavný film z roku 2019?',
+   'Jakou přezdívku mají schody v newyorském Bronxu, známé také jako Shakespeare Steps, které proslavil film z roku 2019?',
    null, null, array['Joker Stairs', 'Jokerovy schody', 'Joker schody', 'Joker steps'], null, null, null),
   -- Ukázku písně doplnit do media_url, bez ní je otázka moc snadná.
   ('pubquiz-pilot', 38, 'Schody', 'open',
@@ -100,7 +100,7 @@ values
    'Kdo je autorem této písně?',
    null, null, array['Uhlíř', 'Jaroslav Uhlíř'], null, null, 'https://www.youtube.com/watch?v=ZZxL9IdOr3w'),
   ('pubquiz-pilot', 42, 'Schody', 'estimate',
-   'Kolik schodišť bylo v Bradavicích v Harrym Potterovi?', null, null, null, 142, 10, null),
+   'Kolik schodišť mají Bradavice v Harrym Potterovi?', null, null, null, 142, 10, null),
 
   -- 8. Kulturní dědictví (garant Marek)
   ('pubquiz-pilot', 43, 'Kulturní dědictví', 'choice',
