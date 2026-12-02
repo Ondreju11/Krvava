@@ -23,10 +23,10 @@ values
   ('pubquiz-pilot', 3, 'Aktuality', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 4, 'Aktuality', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 5, 'Aktuality', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
-  -- Dvě čísla v jedné odpovědi, proto zatím otevřená otázka (vyhodnotit ručně).
-  ('pubquiz-pilot', 6, 'Aktuality', 'open',
-   'Tipovačka: Jaké hodnocení má GTA VI na Metacritic od profesionálních recenzentů a jaké od hráčů? Napište obě čísla.',
-   null, null, array['DOPLNIT'], null, null, null),
+  -- Do media_url patří obrázek s hodnocením od recenzentů (bude dodán).
+  ('pubquiz-pilot', 6, 'Aktuality', 'estimate',
+   'Profesionální recenzenti dali GTA VI na Metacritic 99 bodů ze 100. Kolik procent mu dali hráči?',
+   null, '%', null, 0 /* DOPLNIT */, 5, null),
 
   -- 2. Psychologie: Emoce edition
   -- Bodování po 0,25 za emoci, vyhodnotit ručně (correct_override).
