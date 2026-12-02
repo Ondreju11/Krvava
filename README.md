@@ -91,6 +91,59 @@ from public.event_registration_order
 where event_slug = 'bowling-2026-11-11' and status = 'registered';
 ```
 
+## Pubquiz pilotáž
+
+Složka `pubquiz/` je dotazník pro pilotáž pubquizu, cílová adresa
+`https://akce.psynaffuk.cz/pubquiz/` (v `Psyna_kalendar` jako `public/pubquiz`).
+Respondent vyplní jméno, odpovědi (otevřené, ABCD, tipovačky) a ke každé otázce
+volitelně obtížnost, „hádal/a jsem“, „nejasné zadání“ a komentář. Rozepsané
+odpovědi se ukládají v prohlížeči.
+
+Otázky i správné odpovědi jsou jen v databázi (identifikátor `pubquiz-pilot`),
+stránka správné odpovědi nikdy nedostane. Změna otázek = jen SQL, web se znovu
+nenasazuje.
+
+1. Jednou spusť `pubquiz/supabase.sql` (tabulky, funkce, přehledy).
+2. Spusť `pubquiz/questions.sql` s otázkami. Formát je popsaný v hlavičce souboru.
+   Když už k otázkám existují odpovědi, skript selže a nic nezmění. Testovací
+   odeslání před ostrou pilotáží smažeš takto:
+
+```sql
+delete from public.quiz_submissions where quiz_slug = 'pubquiz-pilot';
+```
+
+Po spuštění pilotáže otázky už jen upravuj (`update public.quiz_questions ...`),
+nemaž je.
+
+Vyhodnocení (SQL Editor):
+
+```sql
+-- úspěšnost po otázkách, nejtěžší nahoře
+select * from public.quiz_question_stats
+where quiz_slug = 'pubquiz-pilot' order by uspesnost_pct nulls last;
+
+-- neuznané odpovědi; správnou variantu přidej do accepted a přehledy se přepočítají
+select * from public.quiz_unmatched_answers
+where quiz_slug = 'pubquiz-pilot' order by question_no, pocet desc;
+
+update public.quiz_questions
+set accepted = accepted || array['Havel']
+where quiz_slug = 'pubquiz-pilot' and question_no = 7;
+
+-- jednotlivá odpověď ručně (true/false; null = automaticky)
+update public.quiz_answers set correct_override = true where id = 123;
+
+-- skóre a čas respondentů
+select * from public.quiz_respondent_scores
+where quiz_slug = 'pubquiz-pilot' order by spravne desc;
+```
+
+Otevřená odpověď se uzná, když po odstranění diakritiky, velikosti písmen
+a interpunkce přesně odpovídá některé variantě v `accepted`. Tipovačka se uzná
+v rozmezí `correct_number ± tolerance`. Sloupec `odchylka` v `quiz_answer_review`
+ukazuje, o kolik se respondent spletl. Čas vyplňování se měří od první odpovědi
+do odeslání, takže zahrnuje i případné přestávky.
+
 Použitý frontend klíč je publishable key, což je pro veřejný frontend v pořádku. Bezpečnost stojí na právech v databázi: veřejnost smí jen volat dvě funkce. Nepoužívej ve frontendu service role key.
 
 ## GitHub Pages
