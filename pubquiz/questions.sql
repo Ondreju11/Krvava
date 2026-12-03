@@ -60,7 +60,7 @@ values
   ('pubquiz-pilot', 20, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
    'https://suno.com/embed/91a61cdb-87b5-40c0-b94d-2034dce8912d'),
   ('pubquiz-pilot', 21, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
-   'https://suno.com/embed/bc84eeff-5051-4116-95ea-db71ed83feb9'),
+   'https://suno.com/embed/842d7038-95c9-4f5d-9739-e2981928a081'),
   ('pubquiz-pilot', 22, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
    'https://suno.com/embed/8d548b83-ea80-4273-8565-e68198123e80'),
   ('pubquiz-pilot', 23, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
