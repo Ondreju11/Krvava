@@ -54,7 +54,9 @@ values
   ('pubquiz-pilot', 18, 'KPS', 'estimate', 'Kolik schodišť je v Celetné?', null, null, null, 0 /* DOPLNIT */, 0, null),
 
   -- 4. AI (garant Ondra; nápad na formát: hudba)
-  ('pubquiz-pilot', 19, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
+  -- Písnička ze Suna; přehrávač ukazuje její název, ten v Sunu nastavit neutrální.
+  ('pubquiz-pilot', 19, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
+   'https://suno.com/embed/5d91c1f1-3f18-49b9-a79e-a460b7e3d48c'),
   ('pubquiz-pilot', 20, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 21, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 22, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
