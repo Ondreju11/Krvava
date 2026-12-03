@@ -63,7 +63,8 @@ values
    'https://suno.com/embed/842d7038-95c9-4f5d-9739-e2981928a081'),
   ('pubquiz-pilot', 22, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
    'https://suno.com/embed/8d548b83-ea80-4273-8565-e68198123e80'),
-  ('pubquiz-pilot', 23, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
+  ('pubquiz-pilot', 23, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
+   'https://suno.com/embed/1318559e-c805-4aa9-be97-c56ed7e419df'),
   ('pubquiz-pilot', 24, 'AI', 'estimate', 'Tipovačka se doplní.', null, null, null, 0, 0, null),
 
   -- 5. Krillion (garant Martin). Bodování podle vzácnosti odpovědi,
