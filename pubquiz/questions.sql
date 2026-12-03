@@ -57,7 +57,8 @@ values
   -- Písnička ze Suna; přehrávač ukazuje její název, ten v Sunu nastavit neutrální.
   ('pubquiz-pilot', 19, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
    'https://suno.com/embed/5d91c1f1-3f18-49b9-a79e-a460b7e3d48c'),
-  ('pubquiz-pilot', 20, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
+  ('pubquiz-pilot', 20, 'AI', 'open', 'Otázka se doplní (ukázka písně vytvořené AI).', null, null, array['DOPLNIT'], null, null,
+   'https://suno.com/embed/91a61cdb-87b5-40c0-b94d-2034dce8912d'),
   ('pubquiz-pilot', 21, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 22, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
   ('pubquiz-pilot', 23, 'AI', 'open', 'Otázka se doplní.', null, null, array['DOPLNIT'], null, null, null),
