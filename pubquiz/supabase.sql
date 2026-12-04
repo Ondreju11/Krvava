@@ -39,6 +39,12 @@ create table if not exists public.quiz_submissions (
   created_at timestamptz not null default now()
 );
 
+-- Rozpracovaný kvíz se ukládá průběžně a má submitted_at null. Řádky, které
+-- existovaly před zavedením průběžného ukládání, dostanou čas přidání sloupce.
+alter table public.quiz_submissions add column if not exists submitted_at timestamptz default now();
+alter table public.quiz_submissions alter column submitted_at drop default;
+alter table public.quiz_submissions add column if not exists updated_at timestamptz not null default now();
+
 create table if not exists public.quiz_answers (
   id bigint generated always as identity primary key,
   submission_id uuid not null references public.quiz_submissions (id) on delete cascade,
@@ -105,8 +111,41 @@ as $$
   where quiz_slug = target_quiz_slug;
 $$;
 
--- Jediný zápis pro frontend. Vrací 'saved', nebo 'duplicate', když stejné
--- odeslání (stejné submission_id) už v databázi je.
+-- Nahradí odpovědi jednoho vyplnění. Volají ji jen submit_quiz a save_quiz_draft.
+create or replace function public.quiz_write_answers(
+  target_submission uuid,
+  target_quiz_slug text,
+  payload jsonb
+)
+returns void
+language plpgsql
+set search_path = public, pg_catalog
+as $$
+begin
+  if jsonb_typeof(payload) is distinct from 'array' or jsonb_array_length(payload) > 200 then
+    raise exception using errcode = 'P0001', message = 'INVALID_ANSWERS';
+  end if;
+
+  delete from public.quiz_answers where submission_id = target_submission;
+
+  insert into public.quiz_answers
+    (submission_id, quiz_slug, question_no, answer, difficulty, guessed, unclear, comment)
+  select
+    target_submission,
+    target_quiz_slug,
+    a.no,
+    nullif(btrim(a.answer), ''),
+    a.difficulty,
+    coalesce(a.guessed, false),
+    coalesce(a.unclear, false),
+    nullif(btrim(a.comment), '')
+  from jsonb_to_recordset(payload)
+    as a(no integer, answer text, difficulty smallint, guessed boolean, unclear boolean, comment text);
+end;
+$$;
+
+-- Odeslání kvízu. Vrací 'saved', nebo 'duplicate', když stejné vyplnění
+-- (stejné submission_id) už odeslané je. Rozpracovaný koncept přepíše.
 create or replace function public.submit_quiz(
   submission_id uuid,
   target_quiz_slug text,
@@ -120,45 +159,79 @@ security definer
 set search_path = public, pg_catalog
 as $$
 declare
-  inserted_count integer;
+  changed_count integer;
 begin
   if not exists (select 1 from public.quiz_questions where quiz_slug = target_quiz_slug) then
     raise exception using errcode = 'P0001', message = 'QUIZ_NOT_AVAILABLE';
   end if;
 
-  if jsonb_typeof(submit_quiz.answers) is distinct from 'array'
-     or jsonb_array_length(submit_quiz.answers) > 200 then
-    raise exception using errcode = 'P0001', message = 'INVALID_ANSWERS';
-  end if;
-
-  insert into public.quiz_submissions (id, quiz_slug, respondent_name, duration_seconds)
+  insert into public.quiz_submissions as s
+    (id, quiz_slug, respondent_name, duration_seconds, submitted_at, updated_at)
   values (
     submit_quiz.submission_id,
     target_quiz_slug,
     btrim(submit_quiz.respondent_name),
-    least(greatest(submit_quiz.duration_seconds, 0), 86400)
+    least(greatest(submit_quiz.duration_seconds, 0), 86400),
+    now(),
+    now()
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update
+    set respondent_name = excluded.respondent_name,
+        duration_seconds = excluded.duration_seconds,
+        submitted_at = now(),
+        updated_at = now()
+    where s.submitted_at is null;
 
-  get diagnostics inserted_count = row_count;
-  if inserted_count = 0 then
+  get diagnostics changed_count = row_count;
+  if changed_count = 0 then
     return 'duplicate';
   end if;
 
-  insert into public.quiz_answers
-    (submission_id, quiz_slug, question_no, answer, difficulty, guessed, unclear, comment)
-  select
-    submit_quiz.submission_id,
-    target_quiz_slug,
-    a.no,
-    nullif(btrim(a.answer), ''),
-    a.difficulty,
-    coalesce(a.guessed, false),
-    coalesce(a.unclear, false),
-    nullif(btrim(a.comment), '')
-  from jsonb_to_recordset(submit_quiz.answers)
-    as a(no integer, answer text, difficulty smallint, guessed boolean, unclear boolean, comment text);
+  perform public.quiz_write_answers(submit_quiz.submission_id, target_quiz_slug, submit_quiz.answers);
+  return 'saved';
+end;
+$$;
 
+-- Průběžné uložení rozpracovaného kvízu. Vrací 'saved', nebo 'submitted',
+-- když už je kvíz odeslaný (odeslané odpovědi se nepřepisují).
+create or replace function public.save_quiz_draft(
+  submission_id uuid,
+  target_quiz_slug text,
+  respondent_name text,
+  duration_seconds integer,
+  answers jsonb
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+declare
+  changed_count integer;
+begin
+  if not exists (select 1 from public.quiz_questions where quiz_slug = target_quiz_slug) then
+    raise exception using errcode = 'P0001', message = 'QUIZ_NOT_AVAILABLE';
+  end if;
+
+  insert into public.quiz_submissions as s (id, quiz_slug, respondent_name, duration_seconds)
+  values (
+    save_quiz_draft.submission_id,
+    target_quiz_slug,
+    coalesce(nullif(left(btrim(save_quiz_draft.respondent_name), 80), ''), '(bez jména)'),
+    least(greatest(save_quiz_draft.duration_seconds, 0), 86400)
+  )
+  on conflict (id) do update
+    set respondent_name = excluded.respondent_name,
+        duration_seconds = excluded.duration_seconds,
+        updated_at = now()
+    where s.submitted_at is null;
+
+  get diagnostics changed_count = row_count;
+  if changed_count = 0 then
+    return 'submitted';
+  end if;
+
+  perform public.quiz_write_answers(save_quiz_draft.submission_id, target_quiz_slug, save_quiz_draft.answers);
   return 'saved';
 end;
 $$;
@@ -199,7 +272,8 @@ select
   a.unclear,
   a.comment,
   a.submission_id,
-  s.created_at
+  s.created_at,
+  s.submitted_at  -- null = rozpracované, neodeslané
 from public.quiz_answers a
 join public.quiz_questions q using (quiz_slug, question_no)
 join public.quiz_submissions s on s.id = a.submission_id;
@@ -262,17 +336,116 @@ select
   count(*) as otazek,
   round(s.duration_seconds / 60.0, 1) as minut,
   s.created_at,
-  s.id as submission_id
+  s.id as submission_id,
+  s.submitted_at
 from public.quiz_answer_review r
 join public.quiz_submissions s on s.id = r.submission_id
-group by r.quiz_slug, s.id, s.respondent_name, s.duration_seconds, s.created_at;
+group by r.quiz_slug, s.id, s.respondent_name, s.duration_seconds, s.created_at, s.submitted_at;
+
+-- Heslo k admin přehledu na stránce, jen jako bcrypt hash. Heslo se do repozitáře
+-- nepíše; nastav ho zvlášť, normalizované jako quiz_normalize bez mezer
+-- (malá písmena, bez diakritiky a mezer):
+--   insert into public.quiz_admin values
+--     ('pubquiz-pilot', extensions.crypt('heslo', extensions.gen_salt('bf')))
+--   on conflict (quiz_slug) do update set password_hash = excluded.password_hash;
+create table if not exists public.quiz_admin (
+  quiz_slug text primary key,
+  password_hash text not null
+);
+
+-- Celý přehled pro admin stránku. Bez správného hesla vyhodí INVALID_PASSWORD.
+create or replace function public.get_quiz_admin(target_quiz_slug text, admin_password text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, pg_catalog
+as $$
+begin
+  if not exists (
+    select 1
+    from public.quiz_admin a
+    where a.quiz_slug = target_quiz_slug
+      and a.password_hash = extensions.crypt(
+        replace(public.quiz_normalize(admin_password), ' ', ''), a.password_hash)
+  ) then
+    perform pg_sleep(1);  -- zpomalí zkoušení hesel
+    raise exception using errcode = 'P0001', message = 'INVALID_PASSWORD';
+  end if;
+
+  return jsonb_build_object(
+    'questions', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'no', q.question_no,
+        'topic', q.topic,
+        'kind', q.kind,
+        'prompt', q.prompt,
+        'key', case q.kind
+          when 'estimate' then
+            q.correct_number::text || coalesce(' ± ' || q.tolerance::text, '') || coalesce(' ' || q.unit, '')
+          when 'choice' then (
+            select string_agg(upper(x) || ') ' || coalesce(q.options[ascii(upper(x)) - 64], ''), ', ')
+            from unnest(q.accepted) x)
+          else array_to_string(q.accepted, ' | ')
+        end,
+        'rows', st.respondentu,
+        'answered', st.vyplneno,
+        'correct', st.spravne,
+        'successPct', st.uspesnost_pct,
+        'unclear', st.nejasne,
+        'guessed', st.hadano,
+        'guessedCorrect', st.hadano_spravne,
+        'difficulty', st.obtiznost_prumer,
+        'medianDeviation', st.median_odchylky
+      ) order by q.question_no), '[]'::jsonb)
+      from public.quiz_questions q
+      join public.quiz_question_stats st using (quiz_slug, question_no)
+      where q.quiz_slug = target_quiz_slug
+    ),
+    'respondents', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', s.id,
+        'name', s.respondent_name,
+        'submitted', s.submitted_at is not null,
+        'correct', coalesce(sc.spravne, 0),
+        'answered', coalesce(sc.vyplneno, 0),
+        'minutes', round(s.duration_seconds / 60.0, 1),
+        'updatedAt', coalesce(s.submitted_at, s.updated_at)
+      ) order by s.submitted_at is null, sc.spravne desc nulls last, s.created_at), '[]'::jsonb)
+      from public.quiz_submissions s
+      left join public.quiz_respondent_scores sc on sc.submission_id = s.id
+      where s.quiz_slug = target_quiz_slug
+    ),
+    'answers', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'no', r.question_no,
+        'name', r.respondent_name,
+        'submitted', r.submitted_at is not null,
+        'answer', r.answer,
+        'correct', coalesce(r.correct_override, r.auto_correct),
+        'deviation', r.odchylka,
+        'difficulty', r.difficulty,
+        'guessed', r.guessed,
+        'unclear', r.unclear,
+        'comment', r.comment
+      ) order by r.question_no, r.respondent_name), '[]'::jsonb)
+      from public.quiz_answer_review r
+      where r.quiz_slug = target_quiz_slug
+        and (r.answer is not null or r.comment is not null or r.unclear
+             or r.guessed or r.difficulty is not null)
+    )
+  );
+end;
+$$;
 
 alter table public.quiz_questions enable row level security;
 alter table public.quiz_submissions enable row level security;
 alter table public.quiz_answers enable row level security;
+alter table public.quiz_admin enable row level security;
 
--- Veřejnost smí jen načíst otázky (bez odpovědí) a odeslat vyplněný kvíz.
-revoke all on table public.quiz_questions, public.quiz_submissions, public.quiz_answers
+-- Veřejnost smí jen načíst otázky (bez odpovědí), ukládat a odeslat vyplněný kvíz
+-- a s heslem načíst admin přehled.
+revoke all on table public.quiz_questions, public.quiz_submissions, public.quiz_answers,
+  public.quiz_admin
   from anon, authenticated;
 revoke all on table public.quiz_answer_review, public.quiz_question_stats,
   public.quiz_unmatched_answers, public.quiz_respondent_scores
@@ -281,5 +454,10 @@ revoke all on function public.get_quiz_questions(text) from public;
 grant execute on function public.get_quiz_questions(text) to anon, authenticated;
 revoke all on function public.submit_quiz(uuid, text, text, integer, jsonb) from public;
 grant execute on function public.submit_quiz(uuid, text, text, integer, jsonb) to anon, authenticated;
+revoke all on function public.save_quiz_draft(uuid, text, text, integer, jsonb) from public;
+grant execute on function public.save_quiz_draft(uuid, text, text, integer, jsonb) to anon, authenticated;
+revoke all on function public.get_quiz_admin(text, text) from public;
+grant execute on function public.get_quiz_admin(text, text) to anon, authenticated;
+revoke all on function public.quiz_write_answers(uuid, text, jsonb) from public, anon, authenticated;
 
 commit;

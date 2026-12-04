@@ -97,7 +97,13 @@ Složka `pubquiz/` je dotazník pro pilotáž pubquizu, cílová adresa
 `https://akce.psynaffuk.cz/pubquiz/` (v `Psyna_kalendar` jako `public/pubquiz`).
 Respondent vyplní jméno, odpovědi (otevřené, ABCD, tipovačky) a ke každé otázce
 volitelně obtížnost, „hádal/a jsem“, „nejasné zadání“ a komentář. Rozepsané
-odpovědi se ukládají v prohlížeči.
+odpovědi se ukládají v prohlížeči a průběžně i do databáze (`save_quiz_draft`,
+`submitted_at` je pak null), takže nezmizí ani bez odeslání.
+
+Kolečko „admin“ vpravo nahoře otevře po zadání hesla přehled statistik, komentářů,
+odpovědí a respondentů (`admin.js`, data z funkce `get_quiz_admin`). Heslo je
+v databázi jen jako hash v tabulce `quiz_admin`. Nastavení je v komentáři
+v `supabase.sql`.
 
 Otázky i správné odpovědi jsou jen v databázi (identifikátor `pubquiz-pilot`),
 stránka správné odpovědi nikdy nedostane. Změna otázek = jen SQL, web se znovu
