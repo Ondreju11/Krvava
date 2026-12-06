@@ -111,7 +111,10 @@ values
    'Poznejte původní píseň. Napište interpreta a název (0,5 bodu za každé).',
    null, null, array['Linkin Park Numb', 'Numb Linkin Park'], null, null,
    'https://suno.com/embed/1318559e-c805-4aa9-be97-c56ed7e419df'),
-  ('pubquiz-pilot', 26, 'AI', 'estimate', 'Tipovačka se doplní.', null, null, null, 0 /* DOPLNIT */, null, null),
+  -- Deezer + Ipsos, listopad 2025: slepý test, dvě AI skladby a jedna od člověka.
+  ('pubquiz-pilot', 26, 'AI', 'estimate',
+   'V průzkumu Deezeru a Ipsosu (9 000 lidí v 8 zemích) lidé poslouchali tři skladby a měli poznat, které jsou od AI. Kolik procent to nedokázalo?',
+   null, '%', null, 97, null, null),
 
   -- 5. Krillion. Boduje se vzácnost odpovědi podle rozložení z Krillionu (má Martin),
   -- hodnotí se ručně; 'RUČNĚ' se schválně s žádnou odpovědí neshoduje.
