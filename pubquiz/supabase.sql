@@ -31,6 +31,10 @@ create table if not exists public.quiz_questions (
 -- Obrázek (zobrazí se ve stránce) nebo audio/video (zobrazí se jako odkaz).
 alter table public.quiz_questions add column if not exists media_url text;
 
+-- Čitelná správná odpověď, kterou respondent uvidí po odeslání. Null = první
+-- varianta z accepted, u ABCD písmeno s možností, u tipovačky číslo s jednotkou.
+alter table public.quiz_questions add column if not exists display_answer text;
+
 create table if not exists public.quiz_submissions (
   id uuid primary key,  -- generuje prohlížeč, opakované odeslání tak nevytvoří duplikát
   quiz_slug text not null,
@@ -445,13 +449,59 @@ begin
 end;
 $$;
 
+-- Správné odpovědi pro respondenta, ale jen k jeho už odeslanému vyplnění.
+-- submission_id zná jen jeho prohlížeč (náhodné UUID).
+create or replace function public.get_quiz_results(target_submission uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_catalog
+as $$
+declare
+  target_quiz_slug text;
+begin
+  select s.quiz_slug into target_quiz_slug
+  from public.quiz_submissions s
+  where s.id = target_submission and s.submitted_at is not null;
+
+  if target_quiz_slug is null then
+    raise exception using errcode = 'P0001', message = 'NOT_SUBMITTED';
+  end if;
+
+  return (
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'no', q.question_no,
+      'topic', q.topic,
+      'kind', q.kind,
+      'prompt', q.prompt,
+      'options', q.options,
+      'answer', r.answer,
+      'dontKnow', coalesce(r.dont_know, false),
+      'correct', coalesce(r.correct_override, r.auto_correct, false),
+      'key', coalesce(q.display_answer, case q.kind
+        when 'estimate' then btrim(q.correct_number::text || ' ' || coalesce(q.unit, ''))
+        when 'choice' then (
+          select string_agg(upper(x) || ') ' || coalesce(q.options[ascii(upper(x)) - 64], ''), ', ')
+          from unnest(q.accepted) x)
+        else q.accepted[1]
+      end)
+    ) order by q.question_no), '[]'::jsonb)
+    from public.quiz_questions q
+    left join public.quiz_answer_review r
+      on r.submission_id = target_submission and r.question_no = q.question_no
+    where q.quiz_slug = target_quiz_slug
+  );
+end;
+$$;
+
 alter table public.quiz_questions enable row level security;
 alter table public.quiz_submissions enable row level security;
 alter table public.quiz_answers enable row level security;
 alter table public.quiz_admin enable row level security;
 
--- Veřejnost smí jen načíst otázky (bez odpovědí), ukládat a odeslat vyplněný kvíz
--- a s heslem načíst admin přehled.
+-- Veřejnost smí jen načíst otázky (bez odpovědí), ukládat a odeslat vyplněný kvíz,
+-- po odeslání načíst správné odpovědi a s heslem načíst admin přehled.
 revoke all on table public.quiz_questions, public.quiz_submissions, public.quiz_answers,
   public.quiz_admin
   from anon, authenticated;
@@ -466,6 +516,8 @@ revoke all on function public.save_quiz_draft(uuid, text, text, integer, jsonb) 
 grant execute on function public.save_quiz_draft(uuid, text, text, integer, jsonb) to anon, authenticated;
 revoke all on function public.get_quiz_admin(text, text) from public;
 grant execute on function public.get_quiz_admin(text, text) to anon, authenticated;
+revoke all on function public.get_quiz_results(uuid) from public;
+grant execute on function public.get_quiz_results(uuid) to anon, authenticated;
 revoke all on function public.quiz_write_answers(uuid, text, jsonb) from public, anon, authenticated;
 
 commit;

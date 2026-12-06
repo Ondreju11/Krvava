@@ -203,4 +203,48 @@ values
    'Kolik procent má film „Dědictví aneb Kurvahošigutntág“ v uživatelském hodnocení na ČSFD?',
    null, '%', null, 81, null, null);
 
+-- Čitelné správné odpovědi, které respondent uvidí po odeslání. Kde chybí, ukáže se
+-- první varianta z accepted, u ABCD písmeno s možností, u tipovačky číslo s jednotkou.
+-- Když už existují odpovědi, stačí spustit jen tenhle update (delete výše selže).
+-- Po doplnění odpovědi u 'DOPLNIT' přepiš i display_answer.
+update public.quiz_questions q
+set display_answer = v.display
+from (values
+  (1, 'Koronerka prohlásila ženu za mrtvou, v pohřebním ústavu pak zjistili, že je jen v bezvědomí.'),
+  (3, 'Žižkovská televizní věž svítila zeleným paprskem.'),
+  (4, 'Nohejbal (mužský)'),
+  (5, '„…trval na tom, aby na něj zavolali policii.“'),
+  (6, '57 bodů (uživatelské skóre 5,7 z 10)'),
+  (7, 'Úzkost, závist, nuda, trapnost'),
+  (8, 'Alexithymie'),
+  (9, 'Syndrom zlomeného srdce'),
+  (10, 'Strach'),
+  (11, 'Výkřik (Edvard Munch), emoji 😱'),
+  (13, 'Pekařství (calta je druh pečiva, pekařům se říkalo caltnéři)'),
+  (16, 'Odpověď doplníme.'),
+  (17, 'Steel Art Museum (Galerie ocelových figurín) nebo Lumia Gallery'),
+  (18, 'Odpověď doplníme.'),
+  (19, 'Odpověď doplníme.'),
+  (20, '1951 (Psychologický ústav, který katedře předcházel, vznikl 1921)'),
+  (21, 'Toto – Africa'),
+  (22, 'Rick Astley – Never Gonna Give You Up'),
+  (23, 'Queen – Bohemian Rhapsody'),
+  (24, 'Adele – Someone Like You'),
+  (25, 'Linkin Park – Numb'),
+  (27, 'Boduje se vzácnost: čím méně lidí v Krillionu napsalo stejnou správnou odpověď, tím víc bodů.'),
+  (28, 'Boduje se vzácnost: čím méně lidí v Krillionu napsalo stejnou správnou odpověď, tím víc bodů.'),
+  (29, 'Boduje se vzácnost: čím méně lidí v Krillionu napsalo stejnou správnou odpověď, tím víc bodů.'),
+  (30, 'Boduje se vzácnost: čím méně lidí v Krillionu napsalo stejnou správnou odpověď, tím víc bodů.'),
+  (31, 'Boduje se vzácnost: čím méně lidí v Krillionu napsalo stejnou správnou odpověď, tím víc bodů.'),
+  (32, '195 234'),
+  (34, '26 let (uznává se 25–28)'),
+  (36, 'KFC (smažené kuře)'),
+  (38, '1 398'),
+  (39, 'Joker Stairs (Jokerovy schody z filmu Joker)'),
+  (40, 'Richard Müller a skupina Banket'),
+  (42, 'Na 7. schodu'),
+  (43, 'Jaroslav Uhlíř a Zdeněk Svěrák (píseň Hospoda)')
+) as v(no, display)
+where q.quiz_slug = 'pubquiz-pilot' and q.question_no = v.no;
+
 commit;

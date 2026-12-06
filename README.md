@@ -110,6 +110,11 @@ stránka správné odpovědi nikdy nedostane. Změna otázek = jen SQL, web se z
 nenasazuje. Výjimka jsou obrázky k otázkám: leží v `pubquiz/img` a v produkci
 v `public/pubquiz/img`, `media_url` na ně odkazuje celou adresou.
 
+Po odeslání respondent uvidí svoje odpovědi vedle správných (`get_quiz_results`,
+jen k odeslanému vyplnění). Znění správné odpovědi je ve sloupci `display_answer`;
+když chybí, ukáže se první varianta z `accepted`. Po doplnění chybějící odpovědi
+přepiš i `display_answer`.
+
 1. Jednou spusť `pubquiz/supabase.sql` (tabulky, funkce, přehledy).
 2. Spusť `pubquiz/questions.sql` s otázkami. Formát je popsaný v hlavičce souboru.
    Když už k otázkám existují odpovědi, skript selže a nic nezmění. Testovací
