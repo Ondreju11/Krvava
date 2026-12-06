@@ -61,6 +61,9 @@ create table if not exists public.quiz_answers (
   unique (submission_id, question_no)
 );
 
+-- Respondent zaškrtl „Nevím“ (u tipovaček se nenabízí).
+alter table public.quiz_answers add column if not exists dont_know boolean not null default false;
+
 -- "Václav  Havel!" -> "vaclav havel"
 create or replace function public.quiz_normalize(value text)
 returns text
@@ -129,18 +132,19 @@ begin
   delete from public.quiz_answers where submission_id = target_submission;
 
   insert into public.quiz_answers
-    (submission_id, quiz_slug, question_no, answer, difficulty, guessed, unclear, comment)
+    (submission_id, quiz_slug, question_no, answer, difficulty, dont_know, guessed, unclear, comment)
   select
     target_submission,
     target_quiz_slug,
     a.no,
     nullif(btrim(a.answer), ''),
     a.difficulty,
+    coalesce(a.dont_know, false),
     coalesce(a.guessed, false),
     coalesce(a.unclear, false),
     nullif(btrim(a.comment), '')
   from jsonb_to_recordset(payload)
-    as a(no integer, answer text, difficulty smallint, guessed boolean, unclear boolean, comment text);
+    as a(no integer, answer text, difficulty smallint, dont_know boolean, guessed boolean, unclear boolean, comment text);
 end;
 $$;
 
@@ -273,7 +277,8 @@ select
   a.comment,
   a.submission_id,
   s.created_at,
-  s.submitted_at  -- null = rozpracované, neodeslané
+  s.submitted_at,  -- null = rozpracované, neodeslané
+  a.dont_know      -- nové sloupce jen na konec, jinak create or replace view selže
 from public.quiz_answers a
 join public.quiz_questions q using (quiz_slug, question_no)
 join public.quiz_submissions s on s.id = a.submission_id;
@@ -302,7 +307,8 @@ select
   round(avg(r.difficulty), 2) as obtiznost_prumer,
   percentile_cont(0.5) within group (order by abs(r.odchylka)) as median_odchylky,
   string_agg(r.respondent_name || ': ' || r.comment, E'\n') filter (where r.comment is not null)
-    as komentare
+    as komentare,
+  count(*) filter (where r.dont_know) as nevi
 from public.quiz_questions q
 left join r using (quiz_slug, question_no)
 group by q.quiz_slug, q.question_no, q.topic, q.kind, q.prompt;
@@ -392,6 +398,7 @@ begin
         'correct', st.spravne,
         'successPct', st.uspesnost_pct,
         'unclear', st.nejasne,
+        'dontKnow', st.nevi,
         'guessed', st.hadano,
         'guessedCorrect', st.hadano_spravne,
         'difficulty', st.obtiznost_prumer,
@@ -424,6 +431,7 @@ begin
         'correct', coalesce(r.correct_override, r.auto_correct),
         'deviation', r.odchylka,
         'difficulty', r.difficulty,
+        'dontKnow', r.dont_know,
         'guessed', r.guessed,
         'unclear', r.unclear,
         'comment', r.comment
@@ -431,7 +439,7 @@ begin
       from public.quiz_answer_review r
       where r.quiz_slug = target_quiz_slug
         and (r.answer is not null or r.comment is not null or r.unclear
-             or r.guessed or r.difficulty is not null)
+             or r.guessed or r.dont_know or r.difficulty is not null)
     )
   );
 end;
