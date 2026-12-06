@@ -107,7 +107,8 @@ v `supabase.sql`.
 
 Otázky i správné odpovědi jsou jen v databázi (identifikátor `pubquiz-pilot`),
 stránka správné odpovědi nikdy nedostane. Změna otázek = jen SQL, web se znovu
-nenasazuje.
+nenasazuje. Výjimka jsou obrázky k otázkám: leží v `pubquiz/img` a v produkci
+v `public/pubquiz/img`, `media_url` na ně odkazuje celou adresou.
 
 1. Jednou spusť `pubquiz/supabase.sql` (tabulky, funkce, přehledy).
 2. Spusť `pubquiz/questions.sql` s otázkami. Formát je popsaný v hlavičce souboru.
